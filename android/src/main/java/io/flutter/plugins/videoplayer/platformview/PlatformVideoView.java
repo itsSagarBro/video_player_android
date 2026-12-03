@@ -120,6 +120,6 @@ public final class PlatformVideoView implements PlatformView {
   /** Disposes of the resources used by this PlatformView. */
   @Override
   public void dispose() {
-    surfaceView.getHolder().getSurface().release();
+    // SurfaceHolder owns its Surface and clears ExoPlayer via surfaceDestroyed().
   }
 }
