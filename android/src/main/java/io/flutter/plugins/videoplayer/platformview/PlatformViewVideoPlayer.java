@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.ExoPlayerEventListener;
+import io.flutter.plugins.videoplayer.SoftwareRenderersFactory;
 import io.flutter.plugins.videoplayer.VideoAsset;
 import io.flutter.plugins.videoplayer.VideoPlayer;
 import io.flutter.plugins.videoplayer.VideoPlayerCallbacks;
@@ -73,6 +74,9 @@ public class PlatformViewVideoPlayer extends VideoPlayer {
                       .build();
               builder.setLoadControl(loadControl);
             }
+          }
+          if (asset.useSoftwareDecoder()) {
+            builder.setRenderersFactory(SoftwareRenderersFactory.create(context));
           }
           androidx.media3.exoplayer.trackselection.DefaultTrackSelector trackSelector =
               new androidx.media3.exoplayer.trackselection.DefaultTrackSelector(context);

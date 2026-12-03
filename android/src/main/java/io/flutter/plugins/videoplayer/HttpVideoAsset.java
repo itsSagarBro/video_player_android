@@ -28,11 +28,13 @@ import java.util.Map;
 
 final class HttpVideoAsset extends VideoAsset {
   private static final String CLEARKEY_HEADER = "X-CineVista-ClearKey";
+  private static final String SOFTWARE_DECODER_HEADER = "X-CineVista-SoftwareDecoder";
 
   @NonNull private final StreamingFormat streamingFormat;
   @NonNull private final Map<String, String> httpHeaders;
   @Nullable private final String userAgent;
   @Nullable private final String clearKeyPair;
+  private final boolean useSoftwareDecoder;
 
   HttpVideoAsset(
       @Nullable String assetUrl,
@@ -42,18 +44,33 @@ final class HttpVideoAsset extends VideoAsset {
     super(assetUrl);
     this.streamingFormat = streamingFormat;
     Map<String, String> cleanHeaders = new HashMap<>(httpHeaders);
-    String extractedClearKey = cleanHeaders.remove(CLEARKEY_HEADER);
-    if (extractedClearKey == null) {
-      for (String key : new HashMap<>(cleanHeaders).keySet()) {
-        if (CLEARKEY_HEADER.equalsIgnoreCase(key)) {
-          extractedClearKey = cleanHeaders.remove(key);
-          break;
-        }
-      }
-    }
+    String extractedClearKey = extractHeaderCaseInsensitive(cleanHeaders, CLEARKEY_HEADER);
+    String extractedSoftwareDecoder =
+        extractHeaderCaseInsensitive(cleanHeaders, SOFTWARE_DECODER_HEADER);
     this.httpHeaders = cleanHeaders;
     this.clearKeyPair = extractedClearKey;
+    this.useSoftwareDecoder = "true".equalsIgnoreCase(extractedSoftwareDecoder);
     this.userAgent = userAgent;
+  }
+
+  @Nullable
+  private static String extractHeaderCaseInsensitive(
+      @NonNull Map<String, String> headers, @NonNull String targetKey) {
+    String value = headers.remove(targetKey);
+    if (value != null) {
+      return value;
+    }
+    for (String key : new HashMap<>(headers).keySet()) {
+      if (targetKey.equalsIgnoreCase(key)) {
+        return headers.remove(key);
+      }
+    }
+    return null;
+  }
+
+  @Override
+  public boolean useSoftwareDecoder() {
+    return useSoftwareDecoder;
   }
 
   @NonNull
