@@ -132,27 +132,39 @@ final class HttpVideoAsset extends VideoAsset {
   @OptIn(markerClass = UnstableApi.class)
   @Nullable
   private static DefaultDrmSessionManager buildClearKeyDrmSessionManager(
-      @NonNull String kidKeyPair) {
-    String[] parts = kidKeyPair.trim().split(":");
-    if (parts.length != 2) {
-      return null;
+      @NonNull String kidKeyPairs) {
+    StringBuilder keysJson = new StringBuilder();
+    int validCount = 0;
+    for (String entry : kidKeyPairs.trim().split(",")) {
+      String[] parts = entry.trim().split(":");
+      if (parts.length != 2) {
+        continue;
+      }
+      byte[] kidBytes = hexToBytes(parts[0].trim());
+      byte[] keyBytes = hexToBytes(parts[1].trim());
+      if (kidBytes == null || keyBytes == null) {
+        continue;
+      }
+      String kidB64 =
+          Base64.encodeToString(kidBytes, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+      String keyB64 =
+          Base64.encodeToString(keyBytes, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+      if (validCount > 0) {
+        keysJson.append(",");
+      }
+      keysJson
+          .append("{\"kty\":\"oct\",\"k\":\"")
+          .append(keyB64)
+          .append("\",\"kid\":\"")
+          .append(kidB64)
+          .append("\"}");
+      validCount++;
     }
-    byte[] kidBytes = hexToBytes(parts[0].trim());
-    byte[] keyBytes = hexToBytes(parts[1].trim());
-    if (kidBytes == null || keyBytes == null) {
+    if (validCount == 0) {
       return null;
     }
 
-    String kidB64 =
-        Base64.encodeToString(kidBytes, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
-    String keyB64 =
-        Base64.encodeToString(keyBytes, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
-    String clearKeyJson =
-        "{\"keys\":[{\"kty\":\"oct\",\"k\":\""
-            + keyB64
-            + "\",\"kid\":\""
-            + kidB64
-            + "\"}],\"type\":\"temporary\"}";
+    String clearKeyJson = "{\"keys\":[" + keysJson + "],\"type\":\"temporary\"}";
 
     LocalMediaDrmCallback drmCallback =
         new LocalMediaDrmCallback(clearKeyJson.getBytes(StandardCharsets.UTF_8));
